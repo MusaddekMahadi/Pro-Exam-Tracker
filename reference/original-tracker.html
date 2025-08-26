@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Preparation Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css"></link>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .progress-bar {
+            height: 8px;
+            background-color: #d1d5db; /* gray-300 */
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background-color: #059669; /* emerald-600 */
+            transition: width 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-emerald-50 min-h-screen text-gray-800">
+
+    <header id="main-header" class="sticky top-0 z-50 bg-white shadow-lg p-4">
+        <div class="container mx-auto max-w-6xl flex items-center justify-between">
+            <h1 class="text-2xl font-bold text-emerald-700">Exam Preparation Tracker</h1>
+            <div class="flex items-center space-x-2 sm:space-x-4">
+                <label for="importFile" class="hidden">Import</label>
+                <input type="file" id="importFile" class="hidden" accept=".json">
+                <button id="import-btn" class="bg-gray-200 text-gray-700 px-3 py-1 sm:px-4 sm:py-2 rounded-lg font-medium hover:bg-gray-300 transition duration-200 text-sm">
+                    <i class="fas fa-upload mr-1"></i>
+                    Import
+                </button>
+                <button id="export-btn" class="bg-gray-200 text-gray-700 px-3 py-1 sm:px-4 sm:py-2 rounded-lg font-medium hover:bg-gray-300 transition duration-200 text-sm">
+                    <i class="fas fa-download mr-1"></i>
+                    Export
+                </button>
+                <button id="pdf-btn" class="bg-emerald-600 text-white px-3 py-1 sm:px-4 sm:py-2 rounded-lg font-medium hover:bg-emerald-700 transition duration-200 text-sm">
+                    <i class="fas fa-file-pdf mr-1"></i>
+                    Save as PDF
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-4 py-8 max-w-6xl" id="main-content">
+        <main class="space-y-8 mt-4">
+
+            <section id="first-paper" class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-semibold text-emerald-700 mb-4 flex items-center justify-between">
+                    <span><i class="fas fa-file-alt mr-2"></i> 1st Paper</span>
+                    <button id="add-subject-1" class="text-sm bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full hover:bg-emerald-200 transition duration-200">
+                        <i class="fas fa-plus mr-1"></i>Add Subject
+                    </button>
+                </h2>
+                <div id="first-paper-content" class="space-y-6"></div>
+            </section>
+
+            <section id="second-paper" class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-semibold text-emerald-700 mb-4 flex items-center justify-between">
+                    <span><i class="fas fa-file-alt mr-2"></i> 2nd Paper</span>
+                    <button id="add-subject-2" class="text-sm bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full hover:bg-emerald-200 transition duration-200">
+                        <i class="fas fa-plus mr-1"></i>Add Subject
+                    </button>
+                </h2>
+                <div id="second-paper-content" class="space-y-6"></div>
+            </section>
+
+            <div id="save-status" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 bg-green-100 border-l-4 border-green-500 text-green-700 p-4 rounded-lg shadow-lg z-50">
+                <p class="flex items-center">
+                    <i class="fas fa-check-circle mr-2"></i>
+                    All changes saved successfully!
+                </p>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Define the data structure for papers and subjects
+        let papersData = {
+            "1st Paper": {
+               "Mathematics": [
+                  "ম্যাট্রিক্স ও নির্ণায়ক",
+                  "সরলরেখ",
+                  "বৃত্ত",
+                  "সংযুক্ত কোণের ত্রিকোণমিতিক অনুপাত",
+                  "অন্তরীকরণ",
+                  "যোগজীকরণ"
+               ],
+               "Physics": [
+                    "ভেক্টর",
+                    "নিউটনিয়ান বলবিদ্যা",
+                    "কাজ, ক্ষমতা ও শক্তি",
+                    "মহাকর্ষ ও অভিকর্ষ",
+                    "পদার্থের গাঠনিক ধর্ম",
+                    "পর্যাবৃত্ত গতি",
+                    "আদর্শ গ্যাস ও গ্যাসের গতিতত্ত্ব"
+                ],
+               "Chemistry": [
+                    "গুণগত রসায়ন",
+                    "মৌলের পর্যায়বৃত্ত ধর্ম ও রাসায়নিক বন্ধন",
+                    "রাসায়নিক পরিবর্তন",
+                    "কর্মমূখী রসায়ন"
+               ],
+                "Biology": [
+                    "কোষ ও এর গঠন",
+                  "কোষ বিভাজন",
+                  "অণুজীব",
+                  "নগ্নবীজী ও আবৃতবীজী উদ্ভিদ",
+                  "টিস্যু ও টিস্যুতন্ত্র",
+                  "উদ্ভিদ শারীরতত্ত্ব",
+                  "জীব প্রযুক্তি"
+                ]
+            },
+            "2nd Paper": { 
+                "Mathematics": [
+                    "জটিল সংখ্যা",
+                    "বহুপদী ও বহুপদী সমীকরণ",
+                    "কণিক",
+                    "বিপরীত ত্রিকোণমিতিক ফাংশন ও ত্রিসমীকরণ",
+                    "স্থিতিবিদ্যা",
+                    "সমতলে বস্তু কণার গতি"
+                ],
+                "Physics": [
+                    "তাপগতিবিদ্যা",
+                    "স্থির তড়িৎ",
+                    "চল তড়িৎ",
+                    "ভৌত আলোকবিজ্ঞান",
+                    "আধুনিক পদার্থবিজ্ঞানের সূচনা",
+                    "পরমাণুর মডেল এবং নিউ. পদার্থবিজ্ঞান",
+                    "সেমিকন্ডাক্টর ও ইলেক্ট্রনিক্স"
+                ],
+                "Chemistry": [
+                    "পরিবেশ রসায়ন",
+                    "জৈব রসায়ন",
+                    "পরিমাণগত রসায়ন",
+                    "তড়িৎ রসায়ন"
+                ],
+                "Biology": [
+                    "প্রাণীর বিভিন্নতা ও শ্রেণিবিন্যাস",
+                    "প্রাণীর পরিচিতি",
+                    "পরিপাক ও শোষণ",
+                    "রক্ত ও সঞ্চালন",
+                    "শ্বসন ও শ্বাসক্রিয়া",
+                    "চলন ও অঙ্গচালনা",
+                    "জিনতত্ত্ব ও বিবর্তন"
+                ]
+            }
+        };
+
+        // Function to generate a unique ID
+        function generateId(prefix) {
+            return prefix + Math.random().toString(36).substr(2, 9);
+        }
+
+        // Function to render a subject with its topics
+        function renderSubject(subjectName, topics, paperType) {
+            return `
+                <div class="border-b pb-4 mb-4">
+                    <h3 class="font-medium text-gray-800 mb-2 flex items-center justify-between">
+                        <span>${subjectName}</span>
+                        <div class="flex items-center space-x-2">
+                             <div class="w-24 bg-gray-200 rounded-full h-2.5">
+                                <div class="bg-emerald-600 h-2.5 rounded-full" style="width: 0%" data-subject="${subjectName}" data-paper="${paperType}"></div>
+                            </div>
+                            <button class="add-topic-btn text-sm bg-gray-100 text-gray-600 px-2 py-1 rounded-full hover:bg-gray-200 transition duration-200" data-subject="${subjectName}" data-paper="${paperType}">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4 mt-2">
+                        ${topics.map(topic => {
+                            const topicId = generateId('topic-');
+                            return `
+                                <div class="topic-card bg-white p-4 rounded-lg shadow-sm border border-gray-200" data-topic-name="${topic}" data-subject-name="${subjectName}" data-paper-type="${paperType}" id="${topicId}">
+                                    <h4 class="font-medium text-sm text-gray-700 mb-3">${topic}</h4>
+                                    <div class="space-y-2 text-sm">
+                                        <div class="flex items-center space-x-2">
+                                            <input type="checkbox" id="${topicId}-class" class="form-checkbox h-4 w-4 text-emerald-600 rounded" />
+                                            <label for="${topicId}-class" class="text-gray-600">Class</label>
+                                        </div>
+                                        <div class="flex items-center space-x-2">
+                                            <input type="checkbox" id="${topicId}-slide" class="form-checkbox h-4 w-4 text-emerald-600 rounded" />
+                                            <label for="${topicId}-slide" class="text-gray-600">Slide</label>
+                                        </div>
+                                        <div class="flex items-center space-x-2">
+                                            <input type="checkbox" id="${topicId}-qb" class="form-checkbox h-4 w-4 text-emerald-600 rounded" />
+                                            <label for="${topicId}-qb" class="text-gray-600">Q.B</label>
+                                        </div>
+                                        <div class="flex items-center space-x-2">
+                                            <input type="checkbox" id="${topicId}-R1" class="form-checkbox h-4 w-4 text-emerald-600 rounded" />
+                                            <label for="${topicId}-R1" class="text-gray-600">R1</label>
+                                        </div>
+                                        <div class="flex items-center space-x-2">
+                                            <input type="checkbox" id="${topicId}-R2" class="form-checkbox h-4 w-4 text-emerald-600 rounded" />
+                                            <label for="${topicId}-R2" class="text-gray-600">R2</label>
+                                        </div>
+                                        <div class="flex items-center space-x-2 mt-2">
+                                            <input type="number" id="${topicId}-exam" placeholder="Exam Score" class="w-full px-2 py-1 border rounded text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500" />
+                                            <span class="text-xs text-gray-500">/</span>
+                                            <input type="number" id="${topicId}-improvement" placeholder="Target Score" class="w-full px-2 py-1 border rounded text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500" />
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Function to render a paper section
+        function renderPaper(paperName, subjects, containerId) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            let html = '';
+            for (const [subject, topics] of Object.entries(subjects)) {
+                html += renderSubject(subject, topics, paperName);
+            }
+            container.innerHTML = html;
+            attachEventListeners();
+            updateProgressBars();
+        }
+
+        // Function to update all progress bars
+        function updateProgressBars() {
+            const progressBars = document.querySelectorAll('[data-subject][data-paper]');
+            progressBars.forEach(bar => {
+                const subjectName = bar.dataset.subject;
+                const paperName = bar.dataset.paper;
+                
+                const subjectData = papersData[paperName][subjectName];
+                if (!subjectData) return;
+
+                const completedTopics = subjectData.filter(topicName => {
+                    const topicCard = document.querySelector(`[data-topic-name="${topicName}"][data-subject-name="${subjectName}"][data-paper-type="${paperName}"]`);
+                    if (!topicCard) return false;
+                    const checkboxes = topicCard.querySelectorAll('input[type="checkbox"]');
+                    return Array.from(checkboxes).every(checkbox => checkbox.checked);
+                });
+
+                const percentage = subjectData.length > 0 ? (completedTopics.length / subjectData.length) * 100 : 0;
+                bar.style.width = `${percentage}%`;
+            });
+        }
+
+
+        // Function to save data to localStorage
+        function saveToLocalStorage() {
+            const data = {};
+            const containers = ['first-paper-content', 'second-paper-content'];
+
+            containers.forEach(containerId => {
+                const container = document.getElementById(containerId);
+                const paperType = containerId.includes('first') ? '1st Paper' : '2nd Paper';
+                data[paperType] = {};
+
+                const subjectElements = container.querySelectorAll('.border-b');
+                subjectElements.forEach(subjectElement => {
+                    const subjectName = subjectElement.querySelector('h3 span').textContent;
+                    data[paperType][subjectName] = [];
+                    
+                    subjectElement.querySelectorAll('.topic-card').forEach(topicElement => {
+                        const topicName = topicElement.dataset.topicName;
+                        const topicId = topicElement.id;
+                        const topicData = {
+                            class: document.getElementById(`${topicId}-class`)?.checked || false,
+                            slide: document.getElementById(`${topicId}-slide`)?.checked || false,
+                            qb: document.getElementById(`${topicId}-qb`)?.checked || false,
+                            R1: document.getElementById(`${topicId}-R1`)?.checked || false,
+                            R2: document.getElementById(`${topicId}-R2`)?.checked || false,
+                            exam: document.getElementById(`${topicId}-exam`)?.value || '',
+                            improvement: document.getElementById(`${topicId}-improvement`)?.value || ''
+                        };
+                        data[paperType][subjectName].push({ name: topicName, data: topicData });
+                    });
+                });
+            });
+            
+            localStorage.setItem('examPreparationData', JSON.stringify(data));
+            showSaveStatus();
+            updateProgressBars();
+        }
+
+        // Function to load data from localStorage
+        function loadFromLocalStorage() {
+            const storedData = localStorage.getItem('examPreparationData');
+            if (storedData) {
+                const data = JSON.parse(storedData);
+                
+                // Update papersData with stored topic names for rendering
+                for (const paper in data) {
+                    for (const subject in data[paper]) {
+                        papersData[paper] = papersData[paper] || {};
+                        papersData[paper][subject] = data[paper][subject].map(t => t.name);
+                    }
+                }
+                
+                // Render and then populate
+                renderPaper('1st Paper', papersData['1st Paper'], 'first-paper-content');
+                renderPaper('2nd Paper', papersData['2nd Paper'], 'second-paper-content');
+
+                // Now populate with saved data
+                setTimeout(() => {
+                    for (const paper in data) {
+                        for (const subject in data[paper]) {
+                            data[paper][subject].forEach(topic => {
+                                const topicElement = document.querySelector(`[data-paper-type="${paper}"][data-subject-name="${subject}"][data-topic-name="${topic.name}"]`);
+                                if (topicElement) {
+                                    const topicId = topicElement.id;
+                                    document.getElementById(`${topicId}-class`).checked = topic.data.class;
+                                    document.getElementById(`${topicId}-slide`).checked = topic.data.slide;
+                                    document.getElementById(`${topicId}-qb`).checked = topic.data.qb;
+                                    document.getElementById(`${topicId}-R1`).checked = topic.data.R1;
+                                    document.getElementById(`${topicId}-R2`).checked = topic.data.R2;
+                                    document.getElementById(`${topicId}-exam`).value = topic.data.exam;
+                                    document.getElementById(`${topicId}-improvement`).value = topic.data.improvement;
+                                }
+                            });
+                        }
+                    }
+                    attachEventListeners();
+                    updateProgressBars();
+                }, 100);
+            } else {
+                 renderPaper('1st Paper', papersData['1st Paper'], 'first-paper-content');
+                renderPaper('2nd Paper', papersData['2nd Paper'], 'second-paper-content');
+            }
+        }
+
+        // Function to show save status
+        function showSaveStatus() {
+            const statusElement = document.getElementById('save-status');
+            statusElement.classList.remove('hidden');
+            setTimeout(() => {
+                statusElement.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Function to attach event listeners
+        function attachEventListeners() {
+            // Attach change events to all inputs and checkboxes
+            const inputs = document.querySelectorAll('input[type="checkbox"], input[type="number"]');
+            inputs.forEach(input => {
+                input.removeEventListener('change', saveToLocalStorage);
+                input.addEventListener('change', saveToLocalStorage);
+            });
+            
+            // Add subject buttons
+            document.querySelectorAll('[id^="add-subject-"]').forEach(btn => {
+                btn.removeEventListener('click', handleAddSubject);
+                btn.addEventListener('click', handleAddSubject);
+            });
+            
+            // Add topic buttons
+            document.querySelectorAll('.add-topic-btn').forEach(btn => {
+                btn.removeEventListener('click', handleAddTopic);
+                btn.addEventListener('click', handleAddTopic);
+            });
+        }
+        
+        function handleAddSubject(e) {
+            const paperType = e.currentTarget.id.includes('1') ? '1st Paper' : '2nd Paper';
+            const newSubjectName = prompt("Enter the new subject name:");
+            if (newSubjectName && newSubjectName.trim() !== "") {
+                papersData[paperType][newSubjectName] = [];
+                renderPaper(paperType, papersData[paperType], paperType === '1st Paper' ? 'first-paper-content' : 'second-paper-content');
+                saveToLocalStorage();
+            }
+        }
+        
+        function handleAddTopic(e) {
+            const subjectName = e.currentTarget.dataset.subject;
+            const paperType = e.currentTarget.dataset.paper;
+            const newTopicName = prompt("Enter the new topic name:");
+            if (newTopicName && newTopicName.trim() !== "") {
+                papersData[paperType][subjectName].push(newTopicName);
+                renderPaper(paperType, papersData[paperType], paperType === '1st Paper' ? 'first-paper-content' : 'second-paper-content');
+                saveToLocalStorage();
+            }
+        }
+
+        // Event listener for Export button
+        document.getElementById('export-btn').addEventListener('click', () => {
+            const data = localStorage.getItem('examPreparationData');
+            if (data) {
+                const blob = new Blob([data], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'exam-tracker-data.json';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            } else {
+                alert("No data to export!");
+            }
+        });
+
+        // Event listener for Import button
+        document.getElementById('import-btn').addEventListener('click', () => {
+            document.getElementById('importFile').click();
+        });
+
+        document.getElementById('importFile').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const importedData = JSON.parse(event.target.result);
+                    localStorage.setItem('examPreparationData', JSON.stringify(importedData));
+                    location.reload(); // Reload to render new data
+                } catch (error) {
+                    alert("Invalid JSON file. Please select a valid tracker data file.");
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        // Event listener for PDF button
+        document.getElementById('pdf-btn').addEventListener('click', () => {
+            const element = document.getElementById('main-content');
+            const options = {
+                filename: 'exam_tracker_progress.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+            html2pdf().from(element).set(options).save();
+        });
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromLocalStorage();
+        });
+    </script>
+</body>
+</html>
